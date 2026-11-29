@@ -43,6 +43,9 @@ signal:
     provider: ${SIGNAL_SCORING_PROVIDER:groq}
     openai-api-key: ${SIGNAL_SCORING_OPENAI_API_KEY:}
     groq-api-key: ${SIGNAL_SCORING_GROQ_API_KEY:}
+    groq:
+      api-key: ${SIGNAL_SCORING_GROQ_API_KEY:}
+      model: ${SIGNAL_SCORING_GROQ_MODEL:openai/gpt-oss-120b}
 
 management:
   endpoints:
