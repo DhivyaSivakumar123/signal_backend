@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Urgency scorer backed by Groq's API (llama-3.1-8b-instant).
+ * Urgency scorer backed by Groq's API (openai/gpt-oss-120b).
  * Groq's chat completions endpoint is OpenAI-compatible, so the request/response
  * structure is identical — only the base URL, model name, and API key differ.
  */
@@ -25,22 +25,34 @@ import java.util.Map;
 public class GroqUrgencyScorer implements UrgencyScorer {
 
     private static final Logger log = LoggerFactory.getLogger(GroqUrgencyScorer.class);
-    private static final String GROQ_API_URL  = "https://api.groq.com/openai/v1";
-    private static final String GROQ_MODEL    = "llama-3.1-8b-instant";
+    private static final String GROQ_API_URL       = "https://api.groq.com/openai/v1";
+    public static final String DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 
     private final RestClient restClient;
     private final String apiKey;
+    private final String model;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public GroqUrgencyScorer(RestClient.Builder restClientBuilder,
-                              @Value("${signal.scoring.groq.api-key:}") String apiKey) {
+                             @Value("${signal.scoring.groq.api-key:}") String apiKey) {
+        this(restClientBuilder, apiKey, DEFAULT_GROQ_MODEL);
+    }
+
+    public GroqUrgencyScorer(RestClient.Builder restClientBuilder,
+                             String apiKey,
+                             @Value("${signal.scoring.groq.model:openai/gpt-oss-120b}") String model) {
         this.restClient = restClientBuilder.baseUrl(GROQ_API_URL).build();
         this.apiKey = apiKey;
+        this.model = (model != null && !model.isBlank()) ? model : DEFAULT_GROQ_MODEL;
+    }
+
+    public String getModel() {
+        return model;
     }
 
     @Override
     public UrgencyResult score(ScoringContext context) {
-        log.info("Scoring message with Groq ({})", GROQ_MODEL);
+        log.info("Scoring message with Groq ({})", model);
 
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException("Groq API Key is missing");
@@ -72,7 +84,7 @@ public class GroqUrgencyScorer implements UrgencyScorer {
             // Note: Groq does NOT yet support response_format: json_object for all models,
             // so we rely on the system prompt + cleanJsonString() instead.
             Map<String, Object> requestBody = Map.of(
-                    "model",       GROQ_MODEL,
+                    "model",       model,
                     "temperature", 1,
                     "max_tokens",  1024,
                     "top_p",       1,
@@ -92,7 +104,7 @@ public class GroqUrgencyScorer implements UrgencyScorer {
                     .retrieve()
                     .body(String.class);
             long apiDurationMs = System.currentTimeMillis() - apiStartTime;
-            log.info("Groq API call completed in {} ms (model={})", apiDurationMs, GROQ_MODEL);
+            log.info("Groq API call completed in {} ms (model={})", apiDurationMs, model);
 
             JsonNode root    = objectMapper.readTree(responseJson);
             String   content = root.path("choices").get(0)

@@ -43,6 +43,7 @@ signal:
       api-key: ${SIGNAL_SCORING_CLAUDE_API_KEY:}
     groq:
       api-key: ${SIGNAL_SCORING_GROQ_API_KEY:}
+      model: ${SIGNAL_SCORING_GROQ_MODEL:openai/gpt-oss-120b}
   services:
     auth-url: ${AUTH_SERVICE_URL:http://localhost:8081}
     triage-url: ${TRIAGE_SERVICE_URL:http://localhost:8084}

@@ -10,7 +10,7 @@
 
 ## 📖 Overview
 
-**Signal Backend** is a multi-module microservice platform built on **Spring Boot 3**, **Java 21**, and **Docker**. It orchestrates real-time message polling from Google Workspace (Gmail, Calendar), applies intelligent AI urgency scoring via Groq (`llama-3.1-8b-instant`), and delivers targeted email digest notifications — all running inside a containerized, event-driven architecture.
+**Signal Backend** is a multi-module microservice platform built on **Spring Boot 3**, **Java 21**, and **Docker**. It orchestrates real-time message polling from Google Workspace (Gmail, Calendar), applies intelligent AI urgency scoring via Groq (`openai/gpt-oss-120b`), and delivers targeted email digest notifications — all running inside a containerized, event-driven architecture.
 
 ---
 
@@ -42,7 +42,7 @@ flowchart TD
         GW["gateway-service (:8080)\nJWT Filter & Role Propagation"]
         Auth["auth-service (:8081)\nOAuth2 & Token Blacklist"]
         Integ["integration-service (:8082)\nAES-256-GCM Token Encryption & Poller"]
-        Scorer["scoring-service (:8083)\nGroq Cloud Llama-3.1-8b-instant"]
+        Scorer["scoring-service (:8083)\nGroq Cloud openai/gpt-oss-120b"]
         Triage["triage-service (:8084)\nFeed, Digest Scheduler, SMTP Mailer"]
         Analytics["analytics-service (:8085)\nRollup & Volume Metrics"]
     end
@@ -61,7 +61,7 @@ flowchart TD
     QRaw -->|Consume Raw| Scorer
     TRaw -.->|Pull Sub| Scorer
 
-    Scorer -->|Groq API| GroqAPI["Groq Cloud API\nllama-3.1-8b-instant"]
+    Scorer -->|Groq API| GroqAPI["Groq Cloud API\nopenai/gpt-oss-120b"]
     GroqAPI -->|UrgencyResult JSON| Scorer
 
     Scorer -->|ScoredItemEvent| QScored
@@ -231,10 +231,10 @@ $env:JAVA_HOME = "C:\\Program Files\\Java\\jdk-21.0.10"; ./mvnw test
 | `gateway-service` | `JwtAuthFilterTest` | 7 | 0 | 0 | 0 |
 | `auth-service` | `AuthControllerTest`, `DevLoginDisabledTest`, `AuthRedisLogicTest` | 6 | 0 | 0 | 0 |
 | `integration-service` | `AesGcmEncryptionConverterTest`, `EmailPollerTokenRefreshTest`, `RefreshTokenMigrationServiceTest` | 16 | 0 | 0 | 0 |
-| `scoring-service` | `GroqUrgencyScorerTest` | 8 | 0 | 0 | 0 |
+| `scoring-service` | `GroqUrgencyScorerTest` | 9 | 0 | 0 | 0 |
 | `triage-service` | `RankingServiceTest` | 4 | 0 | 0 | 0 |
 | `analytics-service` | *(Rollup aggregators)* | 0 | 0 | 0 | 0 |
-| **Grand Total** | **All Modules** | **41** | **0** | **0** | **0** |
+| **Grand Total** | **All Modules** | **42** | **0** | **0** | **0** |
 
 - **Known gaps**: `analytics-service` has zero automated tests (rollup aggregators). `triage-service` tests cover `RankingService` logic (urgency ordering, thread collapsing, tie-breaking), but digest delivery and email notifications are not yet covered by automated unit tests.
 
@@ -275,7 +275,7 @@ $env:JAVA_HOME = "C:\\Program Files\\Java\\jdk-21.0.10"; ./mvnw test
 - **On-Demand Sync Endpoint (`IntegrationController`)**:
   - `IntegrationController.java` (`POST /api/integrations/sync`): Allows users to trigger immediate message synchronization. Note: Registered pollers run **sequentially** in a loop across active integrations.
 - **OpenAI to Groq LLM Migration (`GroqUrgencyScorer`)**:
-  - Replaced legacy OpenAI dependency with Groq Cloud (`llama-3.1-8b-instant`), enforcing strict JSON structured outputs (`UrgencyResult`) and structured error handling via `GroqApiException`.
+  - Replaced legacy OpenAI dependency with Groq Cloud (`openai/gpt-oss-120b`), enforcing strict JSON structured outputs (`UrgencyResult`) and structured error handling via `GroqApiException`.
 - **LocalStack Local Messaging & Pub/Sub Portability**:
   - Decoupled messaging infrastructure: uses AWS SQS emulated locally via LocalStack (`:4566`), swappable to Google Cloud Pub/Sub topics under the `gcp` profile (never deployed on AWS cloud infrastructure).
 - **Docker Compose Orchestration (`docker-compose.yml`)**:

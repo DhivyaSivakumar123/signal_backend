@@ -90,4 +90,10 @@ class GroqUrgencyScorerTest {
         IllegalStateException ex = assertThrows(IllegalStateException.class, () -> missingKeyScorer.score(context));
         assertTrue(ex.getMessage().contains("Groq API Key is missing"));
     }
+
+    @Test
+    @DisplayName("should use openai/gpt-oss-120b as default model")
+    void testDefaultModel() {
+        assertEquals("openai/gpt-oss-120b", scorer.getModel());
+    }
 }
